@@ -172,10 +172,9 @@ def update_customer(
     customer = db.get(Customer, customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
-    changes = payload.model_dump(exclude_unset=True)
-    if "expires_at" in changes and changes["expires_at"] is not None:
-        if changes["expires_at"].tzinfo is None:
-            raise HTTPException(status_code=422, detail="expires_at must include a timezone")
+    changes = {key: value for key, value in payload.model_dump(exclude_unset=True).items() if value is not None}
+    if "expires_at" in changes and changes["expires_at"].tzinfo is None:
+        raise HTTPException(status_code=422, detail="expires_at must include a timezone")
     for key, value in changes.items():
         setattr(customer, key, value)
     db.add(AuditLog(actor=admin.username, action="customer.updated", subject=customer.username, detail=",".join(changes)))
