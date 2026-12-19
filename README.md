@@ -4,7 +4,7 @@ Shard is a branded streaming-player project for Android TV, Fire TV and Android 
 
 ## Project status
 
-Early development. The repository currently contains the Shard product plan and technical direction. The Android player will be based on a separately maintained fork of [Tiviate](https://github.com/Amitk2108/tiviate), subject to the upstream GPL-3.0 licence and its attribution/source-distribution requirements.
+Early development. The repository contains the initial product specification, API contract and a FastAPI health-check scaffold. The Android player is intended to be based on a separately maintained fork of [Tiviate](https://github.com/Amitk2108/tiviate), subject to its GPL-3.0 licence and corresponding source/notice obligations.
 
 ## Product goals
 
@@ -24,6 +24,12 @@ Early development. The repository currently contains the Shard product plan and 
 | Shard Admin | Web | Manual customer and subscription management |
 | Shard iOS | iPhone | Separate iOS client using the shared API |
 
+## Documentation
+
+- [Product and technical specification](docs/PRODUCT_SPEC.md)
+- [API v1 contract](docs/API_CONTRACT.md)
+- [Backend development notes](backend/README.md)
+
 ## Legal and content boundary
 
 Shard is a player and account-management platform. It must not include, scrape, host or distribute television channels, films, series, playlists or credentials unless the operator has the necessary rights and permissions. Customers must use sources they are authorised to access.
@@ -32,6 +38,6 @@ The Tiviate-derived Android client is subject to GPL-3.0. Before distributing a 
 
 ## Development
 
-See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) for the initial product and architecture specification.
+The backend currently exposes a basic process health check only. It is not a production customer service. The next backend milestones are persistent storage, administrator authentication, activation-code redemption, entitlement enforcement, device registration and automated security tests.
 
-The first implementation milestone is to establish the Android fork, apply original Shard branding, and build a small authenticated API prototype. Do not commit passwords, API keys, signing keys, customer data or playlist credentials.
+Do not commit passwords, API keys, signing keys, customer data or playlist credentials.
