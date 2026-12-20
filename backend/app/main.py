@@ -2,11 +2,13 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Annotated
 
 import jwt
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -42,7 +44,6 @@ app = FastAPI(
     title="Shard API",
     version="0.2.0",
     description="Account, activation and entitlement API for authorised Shard content sources.",
-    lifespan=lifespan,
 )
 
 
@@ -108,7 +109,7 @@ async def health() -> dict[str, str]:
 
 @app.get("/", include_in_schema=False)
 async def root() -> dict[str, str]:
-    return {"service": "Shard API", "docs": "/docs", "health": "/health"}
+    return {"service": "Shard API", "admin": "/admin/", "docs": "/docs", "health": "/health"}
 
 
 @app.post("/v1/admin/login", tags=["admin"])
@@ -222,3 +223,10 @@ def redeem_activation(
         "customer": customer.username,
         "subscription_expires_at": customer.expires_at.isoformat(),
     }
+
+
+app.mount(
+    "/admin",
+    StaticFiles(directory=Path(__file__).resolve().parent.parent / "admin", html=True),
+    name="admin",
+)
