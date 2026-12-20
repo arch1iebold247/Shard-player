@@ -185,6 +185,43 @@ def update_customer(
     return customer
 
 
+@app.get("/v1/player/entitlement", tags=["player"])
+def player_entitlement(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    """Re-check subscription and device status for every protected player request."""
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Player authentication required")
+    try:
+        claims = decode_token(credentials.credentials)
+        customer_id = int(claims["sub"])
+    except (jwt.InvalidTokenError, RuntimeError, KeyError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid or expired player token")
+    if claims.get("scope") != "player" or not claims.get("device_id"):
+        raise HTTPException(status_code=403, detail="Player access required")
+
+    customer = db.get(Customer, customer_id)
+    if customer is None or customer.status != "active" or aware_utc(customer.expires_at) <= utcnow():
+        raise HTTPException(status_code=403, detail="Subscription is not active")
+
+    device = db.scalar(select(Device).where(
+        Device.customer_id == customer.id,
+        Device.device_id == claims["device_id"],
+    ))
+    if device is None or device.revoked:
+        raise HTTPException(status_code=403, detail="This device is not authorised")
+
+    device.last_seen_at = utcnow()
+    db.commit()
+    return {
+        "status": "active",
+        "customer": customer.username,
+        "device_id": device.device_id,
+        "subscription_expires_at": customer.expires_at.isoformat(),
+    }
+
+
 @app.post("/v1/activation/redeem", tags=["activation"])
 def redeem_activation(
     payload: ActivationRedeem,
