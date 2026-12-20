@@ -39,7 +39,7 @@ Suggested error codes: `invalid_activation_code`, `account_inactive`, `subscript
 - `GET /api/v1/content/config`: return only content-source configuration explicitly authorised for the account.
 - `DELETE /api/v1/me/devices/{device_id}`: revoke a device owned by the authenticated customer.
 
-The API is authoritative for subscription status. Clients must not make expiry decisions using local clocks alone.
+The API is authoritative for subscription status. Clients must not make expiry decisions using local clocks alone. The current backend implements `POST /v1/activation/redeem` and `GET /v1/player/entitlement`; the latter revalidates account status, expiry and device authorisation against the database. The player must call it before protected access and periodically during use. A previously issued JWT alone is not proof of an active subscription.
 
 ## Operator routes
 
@@ -51,8 +51,8 @@ All routes below require an administrator role and strong authentication.
 - `PATCH /api/v1/admin/customers/{customer_id}`: update account status.
 - `POST /api/v1/admin/customers/{customer_id}/activation-codes`: issue a one-time code.
 - `POST /api/v1/admin/customers/{customer_id}/subscription`: set or renew an entitlement.
-- `GET /api/v1/admin/customers/{customer_id}/devices`: list registered devices.
-- `DELETE /api/v1/admin/devices/{device_id}`: revoke a device.
+- `GET /v1/admin/customers/{customer_id}/devices`: list registered devices (implemented).
+- `POST /v1/admin/devices/{device_id}/revoke`: revoke a device (implemented).
 
 Every operator mutation must create an audit event containing actor, action, target and timestamp. Never log passwords, raw activation codes, bearer tokens or provider credentials.
 

@@ -31,8 +31,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # Intentionally no host port: PostgreSQL is only reachable by services
-    # on this private Compose network.
+    # PostgreSQL is reachable only inside the private Compose network.
 
 volumes:
   shard_postgres_data:
