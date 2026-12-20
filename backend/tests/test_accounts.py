@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
 from app.main import app
-from app.models import AdminUser
+from app.models import AdminUser, Device
 from app.security import hash_password
 import app.security as security
 
@@ -82,3 +82,55 @@ def test_admin_dashboard_is_served(client):
     assert response.status_code == 200
     assert "Shard Admin" in response.text
     assert "Create customer" in response.text
+
+
+def test_player_entitlement_rechecks_suspension(client):
+    token = admin_token(client)
+    created = client.post("/v1/admin/customers", headers={"Authorization": f"Bearer {token}"}, json={
+        "username": "customer03", "duration_days": 30, "device_limit": 1,
+    })
+    activation = created.json()["activation_code"]
+    redeemed = client.post("/v1/activation/redeem", json={
+        "activation_code": activation, "device_id": "device-entitle-01",
+    })
+    assert redeemed.status_code == 200
+    player_token = redeemed.json()["access_token"]
+    headers = {"Authorization": f"Bearer {player_token}"}
+
+    allowed = client.get("/v1/player/entitlement", headers=headers)
+    assert allowed.status_code == 200
+    assert allowed.json()["status"] == "active"
+
+    customer_id = created.json()["customer"]["id"]
+    suspended = client.patch(
+        f"/v1/admin/customers/{customer_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"status": "suspended"},
+    )
+    assert suspended.status_code == 200
+    denied = client.get("/v1/player/entitlement", headers=headers)
+    assert denied.status_code == 403
+
+
+def test_player_entitlement_rejects_revoked_device(client):
+    token = admin_token(client)
+    created = client.post("/v1/admin/customers", headers={"Authorization": f"Bearer {token}"}, json={
+        "username": "customer04", "duration_days": 30, "device_limit": 1,
+    })
+    redeemed = client.post("/v1/activation/redeem", json={
+        "activation_code": created.json()["activation_code"],
+        "device_id": "device-revoked-01",
+    })
+    assert redeemed.status_code == 200
+    player_token = redeemed.json()["access_token"]
+
+    with TestingSession() as db:
+        device = db.query(Device).filter_by(device_id="device-revoked-01").one()
+        device.revoked = True
+        db.commit()
+
+    denied = client.get(
+        "/v1/player/entitlement",
+        headers={"Authorization": f"Bearer {player_token}"},
+    )
+    assert denied.status_code == 403
