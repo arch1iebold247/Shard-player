@@ -36,6 +36,7 @@ The dashboard uses the same authenticated admin API as the future player/admin i
 - `PATCH /v1/admin/customers/{id}` — suspend/reactivate, change expiry or device limit.
 - `POST /v1/activation/redeem` — redeem an activation code on a device.
 - `GET /v1/player/entitlement` — re-check subscription and device authorisation using the player's bearer token.
+- `POST /v1/admin/customers/{id}/activation-codes` — issue a replacement one-time activation code.
 - `GET /v1/admin/customers/{id}/devices` — list a customer's registered devices.
 - `POST /v1/admin/devices/{id}/revoke` — revoke a device.
 
