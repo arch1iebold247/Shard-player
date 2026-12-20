@@ -1,6 +1,6 @@
 # Shard API
 
-Shard API v0.2 is the first account-management milestone. It includes SQLAlchemy persistence, admin login, customer creation/listing/updating, one-time activation codes, device-limit enforcement and audit records. A first responsive operator dashboard is served by the API at `/admin/`.
+Shard API v0.2 is the first account-management milestone. It includes SQLAlchemy persistence, admin login, customer creation/listing/updating, one-time activation codes, device-limit enforcement, operator device listing/revocation, live player entitlement checks and audit records. A responsive operator dashboard is served by the API at `/admin/`.
 
 ## Local development
 
@@ -24,6 +24,7 @@ Open `http://127.0.0.1:8000/admin/` and sign in with the bootstrap admin credent
 - Create a customer with a subscription duration and device limit.
 - Copy the one-time activation code when it is displayed; it expires after 30 minutes and is not stored in plaintext.
 - View customers, suspend/reactivate accounts and extend expiry by 30 days.
+- Open a customer's device list and revoke a device; revoked devices are denied on their next entitlement check.
 
 The dashboard uses the same authenticated admin API as the future player/admin integrations. The bearer token is kept in session storage and expires after 30 minutes. Serve it only over HTTPS outside local development.
 
@@ -34,11 +35,14 @@ The dashboard uses the same authenticated admin API as the future player/admin i
 - `GET /v1/admin/customers` — list customers.
 - `PATCH /v1/admin/customers/{id}` — suspend/reactivate, change expiry or device limit.
 - `POST /v1/activation/redeem` — redeem an activation code on a device.
+- `GET /v1/player/entitlement` — re-check subscription and device authorisation using the player's bearer token.
+- `GET /v1/admin/customers/{id}/devices` — list a customer's registered devices.
+- `POST /v1/admin/devices/{id}/revoke` — revoke a device.
 
 Interactive API docs are available at `/docs` in development.
 
 ## Security status
 
-This is an early development milestone, **not production-ready**. Before public deployment, add rate limiting and lockout controls, player-token revocation/refresh, transactional protection against simultaneous activation races, pagination, admin account management and MFA, stricter audit coverage, Alembic migrations, backup/restore testing and a security review. Keep the API behind TLS and never expose PostgreSQL publicly.
+This is an early development milestone, **not production-ready**. Before public deployment, add rate limiting and lockout controls, player-token refresh/rotation, transactional protection against simultaneous activation races, pagination, admin account management and MFA, stricter audit coverage, Alembic migrations, backup/restore testing and a security review. Keep the API behind TLS and never expose PostgreSQL publicly.
 
 Only manage access to content the operator is authorised to distribute.
