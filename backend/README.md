@@ -1,6 +1,6 @@
 # Shard API
 
-Shard API v0.2 is the first account-management milestone. It includes SQLAlchemy persistence, admin login, customer creation/listing/updating, one-time activation codes, device-limit enforcement and audit records.
+Shard API v0.2 is the first account-management milestone. It includes SQLAlchemy persistence, admin login, customer creation/listing/updating, one-time activation codes, device-limit enforcement and audit records. A first responsive operator dashboard is served by the API at `/admin/`.
 
 ## Local development
 
@@ -16,7 +16,16 @@ export SHARD_ADMIN_PASSWORD="use-a-unique-password-of-at-least-14-characters"
 uvicorn app.main:app --reload
 ```
 
-The first startup creates database tables and bootstraps the initial admin if both admin environment variables are set. Do not reuse the example password. The default local database is SQLite; set `DATABASE_URL` to a PostgreSQL SQLAlchemy URL for deployment.
+Open `http://127.0.0.1:8000/admin/` and sign in with the bootstrap admin credentials. The first startup creates database tables and bootstraps the initial admin if both admin environment variables are set. Do not reuse the example password. The default local database is SQLite; set `DATABASE_URL` to a PostgreSQL SQLAlchemy URL for deployment.
+
+## Operator dashboard
+
+- Sign in using the configured admin account.
+- Create a customer with a subscription duration and device limit.
+- Copy the one-time activation code when it is displayed; it expires after 30 minutes and is not stored in plaintext.
+- View customers, suspend/reactivate accounts and extend expiry by 30 days.
+
+The dashboard uses the same authenticated admin API as the future player/admin integrations. The bearer token is kept in session storage and expires after 30 minutes. Serve it only over HTTPS outside local development.
 
 ## API
 
