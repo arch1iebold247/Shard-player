@@ -196,6 +196,36 @@ class DeviceOut(BaseModel):
     last_seen_at: datetime
 
 
+@app.post("/v1/admin/customers/{customer_id}/activation-codes", status_code=201, tags=["admin"])
+def issue_customer_activation_code(
+    customer_id: int,
+    admin: Annotated[AdminUser, Depends(admin_from_token)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    customer = db.get(Customer, customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    if customer.status != "active" or aware_utc(customer.expires_at) <= utcnow():
+        raise HTTPException(status_code=403, detail="Customer subscription is not active")
+    now = utcnow()
+    code = secrets.token_urlsafe(24)
+    db.add(ActivationCode(
+        code_hash=hash_code(code),
+        customer_id=customer.id,
+        expires_at=now + timedelta(minutes=30),
+    ))
+    db.add(AuditLog(
+        actor=admin.username,
+        action="activation_code.issued",
+        subject=customer.username,
+    ))
+    db.commit()
+    return {
+        "activation_code": code,
+        "activation_expires_at": (now + timedelta(minutes=30)).isoformat(),
+    }
+
+
 @app.get("/v1/admin/customers/{customer_id}/devices", response_model=list[DeviceOut], tags=["admin"])
 def list_customer_devices(
     customer_id: int,
