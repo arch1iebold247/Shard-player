@@ -75,3 +75,10 @@ def test_admin_can_suspend_customer(client):
     })
     assert updated.status_code == 200
     assert updated.json()["status"] == "suspended"
+
+
+def test_admin_dashboard_is_served(client):
+    response = client.get("/admin/")
+    assert response.status_code == 200
+    assert "Shard Admin" in response.text
+    assert "Create customer" in response.text
