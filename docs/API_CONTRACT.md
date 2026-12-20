@@ -51,8 +51,8 @@ All routes below require an administrator role and strong authentication.
 - `PATCH /api/v1/admin/customers/{customer_id}`: update account status.
 - `POST /api/v1/admin/customers/{customer_id}/activation-codes`: issue a one-time code.
 - `POST /api/v1/admin/customers/{customer_id}/subscription`: set or renew an entitlement.
-- `GET /api/v1/admin/customers/{customer_id}/devices`: list registered devices.
-- `DELETE /api/v1/admin/devices/{device_id}`: revoke a device.
+- `GET /v1/admin/customers/{customer_id}/devices`: list registered devices (implemented).
+- `POST /v1/admin/devices/{device_id}/revoke`: revoke a device (implemented).
 
 Every operator mutation must create an audit event containing actor, action, target and timestamp. Never log passwords, raw activation codes, bearer tokens or provider credentials.
 
