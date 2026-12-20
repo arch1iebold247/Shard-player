@@ -39,7 +39,7 @@ Suggested error codes: `invalid_activation_code`, `account_inactive`, `subscript
 - `GET /api/v1/content/config`: return only content-source configuration explicitly authorised for the account.
 - `DELETE /api/v1/me/devices/{device_id}`: revoke a device owned by the authenticated customer.
 
-The API is authoritative for subscription status. Clients must not make expiry decisions using local clocks alone.
+The API is authoritative for subscription status. Clients must not make expiry decisions using local clocks alone. The current backend implements `POST /v1/activation/redeem` and `GET /v1/player/entitlement`; the latter revalidates account status, expiry and device authorisation against the database. The player must call it before protected access and periodically during use. A previously issued JWT alone is not proof of an active subscription.
 
 ## Operator routes
 
