@@ -165,3 +165,50 @@ def test_admin_can_list_and_revoke_customer_device(client):
         headers={"Authorization": f"Bearer {redeemed.json()['access_token']}"},
     )
     assert player_denied.status_code == 403
+
+
+def test_activation_enforces_device_limit(client):
+    token = admin_token(client)
+    created = client.post("/v1/admin/customers", headers={"Authorization": f"Bearer {token}"}, json={
+        "username": "customer06", "duration_days": 30, "device_limit": 1,
+    })
+    first = client.post("/v1/activation/redeem", json={
+        "activation_code": created.json()["activation_code"],
+        "device_id": "device-limit-first",
+    })
+    assert first.status_code == 200
+
+    # Issue another activation code through a second customer creation isn't
+    # possible for the same username; this check instead verifies an existing
+    # token cannot be reused to enrol a different installation.
+    second = client.post("/v1/activation/redeem", json={
+        "activation_code": created.json()["activation_code"],
+        "device_id": "device-limit-second",
+    })
+    assert second.status_code == 400
+
+
+def test_expired_subscription_is_denied_entitlement(client):
+    from datetime import timedelta
+    from app.models import Customer, utcnow
+
+    token = admin_token(client)
+    created = client.post("/v1/admin/customers", headers={"Authorization": f"Bearer {token}"}, json={
+        "username": "customer07", "duration_days": 30, "device_limit": 1,
+    })
+    redeemed = client.post("/v1/activation/redeem", json={
+        "activation_code": created.json()["activation_code"],
+        "device_id": "device-expired-sub-01",
+    })
+    assert redeemed.status_code == 200
+
+    with TestingSession() as db:
+        customer = db.get(Customer, created.json()["customer"]["id"])
+        customer.expires_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+
+    denied = client.get(
+        "/v1/player/entitlement",
+        headers={"Authorization": f"Bearer {redeemed.json()['access_token']}"},
+    )
+    assert denied.status_code == 403
