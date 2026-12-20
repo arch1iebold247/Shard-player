@@ -274,11 +274,11 @@ def redeem_activation(
     payload: ActivationRedeem,
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
-    activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == hash_code(payload.activation_code)))
+    activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == hash_code(payload.activation_code)).with_for_update())
     now = utcnow()
     if activation is None or activation.redeemed_at is not None or aware_utc(activation.expires_at) <= now:
         raise HTTPException(status_code=400, detail="Activation code is invalid, expired or already used")
-    customer = db.get(Customer, activation.customer_id)
+    customer = db.scalar(select(Customer).where(Customer.id == activation.customer_id).with_for_update())
     if customer is None or customer.status != "active" or aware_utc(customer.expires_at) <= now:
         raise HTTPException(status_code=403, detail="Subscription is not active")
     device = db.scalar(select(Device).where(
