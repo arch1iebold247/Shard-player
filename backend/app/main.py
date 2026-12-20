@@ -185,6 +185,53 @@ def update_customer(
     return customer
 
 
+class DeviceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    device_id: str
+    label: str | None
+    revoked: bool
+    created_at: datetime
+    last_seen_at: datetime
+
+
+@app.get("/v1/admin/customers/{customer_id}/devices", response_model=list[DeviceOut], tags=["admin"])
+def list_customer_devices(
+    customer_id: int,
+    admin: Annotated[AdminUser, Depends(admin_from_token)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[Device]:
+    if db.get(Customer, customer_id) is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return list(db.scalars(
+        select(Device).where(Device.customer_id == customer_id).order_by(Device.created_at.desc())
+    ).all())
+
+
+@app.post("/v1/admin/devices/{device_id}/revoke", response_model=DeviceOut, tags=["admin"])
+def revoke_device(
+    device_id: int,
+    admin: Annotated[AdminUser, Depends(admin_from_token)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Device:
+    device = db.get(Device, device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail="Device not found")
+    if not device.revoked:
+        device.revoked = True
+        customer = db.get(Customer, device.customer_id)
+        db.add(AuditLog(
+            actor=admin.username,
+            action="device.revoked",
+            subject=customer.username if customer else str(device.customer_id),
+            detail=device.device_id,
+        ))
+        db.commit()
+        db.refresh(device)
+    return device
+
+
 @app.get("/v1/player/entitlement", tags=["player"])
 def player_entitlement(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
