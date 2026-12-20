@@ -225,3 +225,26 @@ def test_expired_subscription_is_denied_entitlement(client):
         headers={"Authorization": f"Bearer {redeemed.json()['access_token']}"},
     )
     assert denied.status_code == 403
+
+
+def test_admin_can_issue_replacement_activation_code(client):
+    token = admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post("/v1/admin/customers", headers=headers, json={
+        "username": "customer08", "duration_days": 30, "device_limit": 2,
+    })
+    customer_id = created.json()["customer"]["id"]
+
+    issued = client.post(
+        f"/v1/admin/customers/{customer_id}/activation-codes",
+        headers=headers,
+    )
+    assert issued.status_code == 201
+    assert issued.json()["activation_code"]
+    assert issued.json()["activation_code"] != created.json()["activation_code"]
+
+    redeemed = client.post("/v1/activation/redeem", json={
+        "activation_code": issued.json()["activation_code"],
+        "device_id": "device-replacement-code-01",
+    })
+    assert redeemed.status_code == 200
