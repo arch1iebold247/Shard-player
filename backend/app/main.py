@@ -44,6 +44,7 @@ app = FastAPI(
     title="Shard API",
     version="0.2.0",
     description="Account, activation and entitlement API for authorised Shard content sources.",
+    lifespan=lifespan,
 )
 
 
