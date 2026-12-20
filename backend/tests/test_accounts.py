@@ -168,25 +168,38 @@ def test_admin_can_list_and_revoke_customer_device(client):
 
 
 def test_activation_enforces_device_limit(client):
+    from datetime import timedelta
+    from app.models import ActivationCode, Customer, utcnow
+    from app.security import hash_code
+    import secrets
+
     token = admin_token(client)
     created = client.post("/v1/admin/customers", headers={"Authorization": f"Bearer {token}"}, json={
         "username": "customer06", "duration_days": 30, "device_limit": 1,
     })
+    first_code = created.json()["activation_code"]
     first = client.post("/v1/activation/redeem", json={
-        "activation_code": created.json()["activation_code"],
+        "activation_code": first_code,
         "device_id": "device-limit-first",
     })
     assert first.status_code == 200
 
-    # Issue another activation code through a second customer creation isn't
-    # possible for the same username; this check instead verifies an existing
-    # token cannot be reused to enrol a different installation.
+    second_code = secrets.token_urlsafe(24)
+    with TestingSession() as db:
+        customer = db.get(Customer, created.json()["customer"]["id"])
+        db.add(ActivationCode(
+            code_hash=hash_code(second_code),
+            customer_id=customer.id,
+            expires_at=utcnow() + timedelta(minutes=30),
+        ))
+        db.commit()
+
     second = client.post("/v1/activation/redeem", json={
-        "activation_code": created.json()["activation_code"],
+        "activation_code": second_code,
         "device_id": "device-limit-second",
     })
-    assert second.status_code == 400
-
+    assert second.status_code == 403
+    assert second.json()["detail"] == "Device limit reached"
 
 def test_expired_subscription_is_denied_entitlement(client):
     from datetime import timedelta
