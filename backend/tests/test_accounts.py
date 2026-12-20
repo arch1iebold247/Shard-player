@@ -134,3 +134,34 @@ def test_player_entitlement_rejects_revoked_device(client):
         headers={"Authorization": f"Bearer {player_token}"},
     )
     assert denied.status_code == 403
+
+
+def test_admin_can_list_and_revoke_customer_device(client):
+    token = admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post("/v1/admin/customers", headers=headers, json={
+        "username": "customer05", "duration_days": 30, "device_limit": 2,
+    })
+    redeemed = client.post("/v1/activation/redeem", json={
+        "activation_code": created.json()["activation_code"],
+        "device_id": "device-admin-revoke-01",
+        "device_label": "Living room TV",
+    })
+    assert redeemed.status_code == 200
+
+    customer_id = created.json()["customer"]["id"]
+    devices = client.get(f"/v1/admin/customers/{customer_id}/devices", headers=headers)
+    assert devices.status_code == 200
+    assert len(devices.json()) == 1
+    device_id = devices.json()[0]["id"]
+    assert devices.json()[0]["label"] == "Living room TV"
+
+    revoked = client.post(f"/v1/admin/devices/{device_id}/revoke", headers=headers)
+    assert revoked.status_code == 200
+    assert revoked.json()["revoked"] is True
+
+    player_denied = client.get(
+        "/v1/player/entitlement",
+        headers={"Authorization": f"Bearer {redeemed.json()['access_token']}"},
+    )
+    assert player_denied.status_code == 403
